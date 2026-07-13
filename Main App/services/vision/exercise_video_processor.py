@@ -13,7 +13,7 @@ from detectors.biceps_curl import BicepsCurlDetector
 from detectors.shoulder_press import ShoulderPressDetector
 from detectors.lunges import LungesDetector
 from services.config.workout_config import POSE_CONNECTIONS
-
+import traceback
 
 class VideoProcessorClass(VideoProcessorBase):
     def __init__(self):
@@ -32,9 +32,14 @@ class VideoProcessorClass(VideoProcessorBase):
             min_tracking_confidence=0.7,
             output_segmentation_masks=False
         )
+        
 
-        self._landmarker = vision.PoseLandmarker.create_from_options(options)
-
+        try:
+            self._landmarker = vision.PoseLandmarker.create_from_options(options)
+        except Exception as e:
+            print("MEDIAPIPE ERROR:", e)
+            traceback.print_exc()
+            raise
         self._detectors = {
             "Squats": SquatDetector(),
             "Push-ups": PushUpDetector(),
