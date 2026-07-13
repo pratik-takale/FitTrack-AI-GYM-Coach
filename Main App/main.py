@@ -15,9 +15,16 @@ from groq import Groq
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
+import os
+import streamlit as st
+from dotenv import load_dotenv
 
-api_key = st.secrets["GROQ_API_KEY"]
+load_dotenv()
 
+try:
+    api_key = st.secrets["GROQ_API_KEY"]   # Streamlit Cloud
+except Exception:
+    api_key = os.getenv("GROQ_API_KEY")    # Local development
   
 def main():
     st.set_page_config(
