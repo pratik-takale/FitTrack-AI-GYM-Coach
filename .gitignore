@@ -3,3 +3,20 @@ venv/
 __pycache__/
 *.pyc
 .vscode/
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# React
+node_modules/
+dist/
