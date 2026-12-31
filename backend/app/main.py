@@ -7,7 +7,11 @@ from app.core.config import settings
 from app.core.logging import setup_logging, get_logger
 from app.core.exceptions import global_exception_handler
 
-
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from fastapi.responses import JSONResponse
+from app.api.exercises import router as exercise_router
+from app.db.session import engine
 setup_logging()
 logger = get_logger(__name__)
 
@@ -29,7 +33,10 @@ app = FastAPI(
     description="AI-powered real-time fitness coaching API",
     lifespan=lifespan,
 )
-
+app.include_router(
+    exercise_router,
+    prefix=settings.API_V1_PREFIX
+)
 app.add_exception_handler(Exception, global_exception_handler)
 
 
@@ -48,3 +55,25 @@ def health_check():
         "version": settings.APP_VERSION,
         "environment": settings.APP_ENV,
     }
+
+@app.get("/health/db", tags=["Health"])
+def database_health():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }
+
+    except SQLAlchemyError:
+        logger.exception("Database health check failed")
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "database": "disconnected"
+            }
+        )
