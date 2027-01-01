@@ -2,7 +2,10 @@
 import math
 
 from enum import Enum
-
+from app.core.exercise_config import (
+    ExerciseConfig,
+    processing_config,
+)
 
 class RepStage(str, Enum):
     WAITING = "waiting"
@@ -149,3 +152,23 @@ class RepCounter:
                         return True
 
         return False
+
+def create_rep_counter(
+    config: ExerciseConfig,
+) -> RepCounter:
+
+    return RepCounter(
+        lower_threshold=config.lower_threshold,
+
+        upper_threshold=config.upper_threshold,
+
+        start_is_high=config.start_is_high,
+
+        stable_frames=config.stable_frames,
+
+        min_rep_duration_ms=config.min_rep_duration_ms,
+
+        max_frame_gap_ms=(
+            processing_config.max_frame_gap_ms
+        ),
+    )

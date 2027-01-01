@@ -2,7 +2,8 @@
 import math
 
 from app.detectors.base_exercise import BaseExercise
-from app.detectors.rep_counter import RepCounter
+from app.detectors.rep_counter import create_rep_counter
+from app.core.exercise_config import get_exercise_config
 from app.detectors.landmarks import LandmarkIndex as LM
 
 from app.detectors.geometry import (
@@ -21,22 +22,22 @@ class LungesDetector(BaseExercise):
 
     exercise_slug = "lunges"
 
-    DOWN_THRESHOLD = 100
-    UP_THRESHOLD = 160
+    CONFIG = get_exercise_config(exercise_slug)
 
-    MIN_VISIBILITY = 0.7
-    MIN_STANCE_RATIO = 0.30
-    TORSO_TILT_THRESHOLD = 15
+    DOWN_THRESHOLD = CONFIG.lower_threshold
+    UP_THRESHOLD = CONFIG.upper_threshold
+
+    MIN_VISIBILITY = CONFIG.min_visibility
+
+    MIN_STANCE_RATIO = CONFIG.min_stance_ratio
+
+    TORSO_TILT_THRESHOLD = CONFIG.torso_tilt_threshold
 
     def __init__(self):
 
         super().__init__(
-            counter=RepCounter(
-                lower_threshold=self.DOWN_THRESHOLD,
-                upper_threshold=self.UP_THRESHOLD,
-                start_is_high=True,
-            )
-        )
+    counter=create_rep_counter(self.CONFIG)
+)
 
         self._working_leg = None
         self._torso_baseline = None
@@ -239,7 +240,10 @@ class LungesDetector(BaseExercise):
             and result.stage == "active"
         ):
 
-            if abs(left_angle - right_angle) < 8:
+            if (
+    abs(left_angle - right_angle)
+    < self.CONFIG.min_leg_angle_difference
+):
 
                 self._working_leg = "undetermined"
 

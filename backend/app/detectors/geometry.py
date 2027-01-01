@@ -2,7 +2,7 @@
 import math
 
 from app.schemas.pose import PoseFrame
-
+from app.core.exercise_config import processing_config
 
 Point2D = tuple[float, float]
 
@@ -23,7 +23,7 @@ def get_point(
 def landmarks_visible(
     frame: PoseFrame,
     *indices: int,
-    min_visibility: float = 0.7,
+    min_visibility: float = processing_config.min_visibility,
 ) -> bool:
 
     for index in indices:
@@ -79,7 +79,7 @@ def joint_angle(
     a: int,
     b: int,
     c: int,
-    min_visibility: float = 0.7,
+    min_visibility: float = processing_config.min_visibility,
 ) -> float | None:
 
     if not landmarks_visible(

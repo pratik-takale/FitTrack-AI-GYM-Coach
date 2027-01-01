@@ -1,6 +1,7 @@
 
 from app.detectors.base_exercise import BaseExercise
-from app.detectors.rep_counter import RepCounter
+from app.detectors.rep_counter import create_rep_counter
+from app.core.exercise_config import get_exercise_config
 from app.detectors.side_selector import StableSideSelector
 from app.detectors.landmarks import LandmarkIndex as LM
 
@@ -19,26 +20,25 @@ class ShoulderPressDetector(BaseExercise):
 
     exercise_slug = "shoulder_press"
 
-    UP_THRESHOLD = 160
-    DOWN_THRESHOLD = 90
+    CONFIG = get_exercise_config(exercise_slug)
 
-    MIN_VISIBILITY = 0.7
+    UP_THRESHOLD = CONFIG.upper_threshold
+    DOWN_THRESHOLD = CONFIG.lower_threshold
 
-    OVERHEAD_THRESHOLD = 140
-    MIN_ARM_ELEVATION = 45
-    MIN_WRIST_ELEVATION = 90
+    MIN_VISIBILITY = CONFIG.min_visibility
 
-    TORSO_TILT_THRESHOLD = 15
-    MAX_TORSO_TILT = 45
+    OVERHEAD_THRESHOLD = CONFIG.overhead_threshold
+
+    MIN_ARM_ELEVATION = CONFIG.min_arm_elevation
+    MIN_WRIST_ELEVATION = CONFIG.min_wrist_elevation
+
+    TORSO_TILT_THRESHOLD = CONFIG.torso_tilt_threshold
+    MAX_TORSO_TILT = CONFIG.max_torso_tilt
 
     def __init__(self):
 
         super().__init__(
-            counter=RepCounter(
-                lower_threshold=self.DOWN_THRESHOLD,
-                upper_threshold=self.UP_THRESHOLD,
-                start_is_high=False,
-            )
+            counter=create_rep_counter(self.CONFIG)
         )
 
         self.side_selector = StableSideSelector(
@@ -178,7 +178,7 @@ class ShoulderPressDetector(BaseExercise):
 
                 issues.append("EXTENSION_NOT_OVERHEAD")
 
-        elif elbow_angle >= 130:
+        elif elbow_angle >= self.CONFIG.near_extension_threshold:
 
             extension_status = "NEARLY_EXTENDED"
 

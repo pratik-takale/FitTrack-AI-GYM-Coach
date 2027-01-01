@@ -1,6 +1,7 @@
 
 from app.detectors.base_exercise import BaseExercise
-from app.detectors.rep_counter import RepCounter
+from app.detectors.rep_counter import create_rep_counter
+from app.core.exercise_config import get_exercise_config
 from app.detectors.side_selector import StableSideSelector
 from app.detectors.landmarks import LandmarkIndex as LM
 
@@ -20,23 +21,27 @@ class BicepsCurlDetector(BaseExercise):
 
     exercise_slug = "biceps_curl"
 
-    UP_THRESHOLD = 50
-    DOWN_THRESHOLD = 160
+    CONFIG = get_exercise_config(exercise_slug)
 
-    MIN_VISIBILITY = 0.7
+    UP_THRESHOLD = CONFIG.lower_threshold
+    DOWN_THRESHOLD = CONFIG.upper_threshold
 
-    ELBOW_DRIFT_THRESHOLD = 15
-    TORSO_TILT_THRESHOLD = 15
+    MIN_VISIBILITY = CONFIG.min_visibility
+
+    ELBOW_DRIFT_THRESHOLD = (
+    CONFIG.elbow_drift_threshold
+)
+
+    TORSO_TILT_THRESHOLD = (
+    CONFIG.torso_tilt_threshold
+)
 
     def __init__(self):
 
         super().__init__(
-            counter=RepCounter(
-                lower_threshold=self.UP_THRESHOLD,
-                upper_threshold=self.DOWN_THRESHOLD,
-                start_is_high=True,
-            )
-        )
+    counter=create_rep_counter(self.CONFIG)
+)
+        
 
         self.side_selector = StableSideSelector(
             left_indices=(
