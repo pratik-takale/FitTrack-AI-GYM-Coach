@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.core.logging import setup_logging, get_logger
 from app.core.exceptions import global_exception_handler
-
+from app.websockets.workout import router as workout_ws_router
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi.responses import JSONResponse
@@ -49,7 +49,10 @@ app.add_exception_handler(
     RequestValidationError,
     validation_exception_handler
 )
-
+app.include_router(
+    workout_ws_router,
+    prefix=settings.API_V1_PREFIX
+)
 @app.get("/")
 def root():
     return {

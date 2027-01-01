@@ -7,6 +7,7 @@ from pydantic import (
     Field,
     model_validator,
 )
+from app.core.exceptions import UnsupportedExerciseError
 
 
 class ProcessingConfig(BaseModel):
@@ -199,7 +200,6 @@ EXERCISE_CONFIGS = MappingProxyType({
     ),
 })
 
-
 def get_exercise_config(
     exercise_slug: str,
 ) -> ExerciseConfig:
@@ -207,9 +207,8 @@ def get_exercise_config(
     config = EXERCISE_CONFIGS.get(exercise_slug)
 
     if config is None:
-
-        raise ValueError(
-            f"No configuration for exercise: {exercise_slug}"
+        raise UnsupportedExerciseError(
+            f"Unsupported exercise: {exercise_slug}"
         )
 
     return config

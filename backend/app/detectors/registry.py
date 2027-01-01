@@ -8,10 +8,8 @@ from app.detectors.pushup import PushUpDetector
 from app.detectors.biceps_curl import BicepsCurlDetector
 from app.detectors.shoulder_press import ShoulderPressDetector
 from app.detectors.lunges import LungesDetector
+from app.core.exceptions import UnsupportedExerciseError
 
-
-class UnsupportedExerciseError(ValueError):
-    pass
 
 
 DETECTOR_REGISTRY = MappingProxyType({

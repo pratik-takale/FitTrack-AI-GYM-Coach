@@ -1,0 +1,134 @@
+
+from typing import Annotated, Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    TypeAdapter,
+)
+
+from app.schemas.pose import PoseFrame
+from app.schemas.detection import DetectionResult
+
+# -----------------------
+# Client messages
+# -----------------------
+
+class ClientMessageBase(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+class AuthMessage(ClientMessageBase):
+
+    type: Literal["auth"]
+
+    access_token: SecretStr = Field(
+        min_length=1,
+        max_length=4096,
+    )
+
+class StartWorkoutMessage(ClientMessageBase):
+
+    type: Literal["start"]
+
+    exercise_slug: str = Field(
+        min_length=1,
+        max_length=100,
+        pattern=r"^[a-z0-9_]+$",
+    )
+
+    smoothing_mode: Literal[
+        "raw",
+        "landmark",
+        "angle",
+    ] = "landmark"
+
+class PoseFrameMessage(ClientMessageBase):
+
+    type: Literal["pose"]
+
+    frame: PoseFrame
+
+class MissingPoseMessage(ClientMessageBase):
+
+    type: Literal["no_pose"]
+
+    timestamp_ms: int = Field(ge=0)
+
+class PingMessage(ClientMessageBase):
+
+    type: Literal["ping"]
+
+class StopWorkoutMessage(ClientMessageBase):
+
+    type: Literal["stop"]
+
+ClientMessage = Annotated[
+
+    AuthMessage
+    | StartWorkoutMessage
+    | PoseFrameMessage
+    | MissingPoseMessage
+    | PingMessage
+    | StopWorkoutMessage,
+
+    Field(discriminator="type"),
+]
+
+client_message_adapter = TypeAdapter(ClientMessage)
+
+# -----------------------
+# Server messages
+# -----------------------
+
+class AuthenticatedMessage(BaseModel):
+
+    type: Literal["authenticated"] = "authenticated"
+
+    user_id: int
+
+class WorkoutStartedMessage(BaseModel):
+
+    type: Literal[
+        "workout_started"
+    ] = "workout_started"
+
+    exercise_slug: str
+
+    smoothing_mode: str
+
+    reps: int = 0
+
+class DetectionMessage(BaseModel):
+
+    type: Literal["detection"] = "detection"
+
+    timestamp_ms: int
+
+    result: DetectionResult
+
+class WorkoutStoppedMessage(BaseModel):
+
+    type: Literal[
+        "workout_stopped"
+    ] = "workout_stopped"
+
+    exercise_slug: str
+
+    reps: int
+
+class PongMessage(BaseModel):
+
+    type: Literal["pong"] = "pong"
+
+class ErrorMessage(BaseModel):
+
+    type: Literal["error"] = "error"
+
+    code: str
+
+    message: str

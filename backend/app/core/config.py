@@ -35,6 +35,49 @@ class Settings(BaseSettings):
     le=30
 )
 
+# WebSocket configuration
+
+    WS_ALLOWED_ORIGINS: list[str] = Field(
+    default_factory=lambda: [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+)
+
+    WS_AUTH_TIMEOUT_SECONDS: int = Field(
+    default=5,
+    gt=0,
+)
+
+    WS_MAX_MESSAGE_BYTES: int = Field(
+    default=65536,
+    gt=0,
+)
+
+    WS_SESSION_RECHECK_SECONDS: int = Field(
+    default=10,
+    gt=0,
+)
+
+    WS_IDLE_TIMEOUT_SECONDS: int = Field(
+    default=30,
+    gt=0,
+)
+    WS_MAX_CONNECTIONS: int = Field(default=100, gt=0)
+
+    WS_MAX_CONNECTIONS_PER_USER: int = Field(
+    default=2,
+    gt=0,
+)
+
+    WS_MAX_PENDING_AUTH: int = Field(default=20, gt=0)
+
+    WS_MESSAGES_PER_SECOND: float = Field(
+    default=30.0,
+    gt=0,
+)
+
+    WS_MESSAGE_BURST: int = Field(default=30, gt=0)
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

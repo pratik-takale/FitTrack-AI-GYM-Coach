@@ -1,14 +1,24 @@
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.logging import get_logger
-from fastapi.exceptions import RequestValidationError
+
 
 logger = get_logger(__name__)
 
 
-async def global_exception_handler(request: Request, exc: Exception):
+class UnsupportedExerciseError(ValueError):
+    """Raised when an unsupported exercise is requested."""
+    pass
+
+
+async def global_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+
     logger.error(
         "Unhandled error: %s %s",
         request.method,
@@ -23,10 +33,12 @@ async def global_exception_handler(request: Request, exc: Exception):
         },
     )
 
+
 async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
-):
+) -> JSONResponse:
+
     errors = [
         {
             "loc": error["loc"],
@@ -38,5 +50,7 @@ async def validation_exception_handler(
 
     return JSONResponse(
         status_code=422,
-        content={"detail": errors},
+        content={
+            "detail": errors
+        },
     )
