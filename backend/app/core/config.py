@@ -2,7 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
-
+from pydantic import SecretStr, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,7 +22,18 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+    # Authentication settings
+    JWT_SECRET_KEY: SecretStr = Field(min_length=32)
 
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(
+    default=15,
+    gt=0
+    )
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(
+    default=7,
+    gt=0,
+    le=30
+)
 
 @lru_cache
 def get_settings() -> Settings:

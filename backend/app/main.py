@@ -12,6 +12,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from fastapi.responses import JSONResponse
 from app.api.exercises import router as exercise_router
 from app.db.session import engine
+from app.api.auth import router as auth_router
+from fastapi.exceptions import RequestValidationError
+from app.core.exceptions import validation_exception_handler
 setup_logging()
 logger = get_logger(__name__)
 
@@ -38,7 +41,14 @@ app.include_router(
     prefix=settings.API_V1_PREFIX
 )
 app.add_exception_handler(Exception, global_exception_handler)
-
+app.include_router(
+    auth_router,
+    prefix=settings.API_V1_PREFIX
+)
+app.add_exception_handler(
+    RequestValidationError,
+    validation_exception_handler
+)
 
 @app.get("/")
 def root():
