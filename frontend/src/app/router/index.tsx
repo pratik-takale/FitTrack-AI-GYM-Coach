@@ -2,7 +2,7 @@
 import {
   createBrowserRouter,
 } from 'react-router-dom'
-
+import LiveWorkoutPage from '../../pages/LiveWorkoutPage'
 import RootLayout from '../../components/layout/RootLayout'
 import DashboardPage from '../../pages/DashboardPage'
 import DashboardLayout from '../../components/layout/DashboardLayout'
@@ -123,15 +123,9 @@ export const router = createBrowserRouter([
           },
 
           {
-            path: ROUTES.LIVE_WORKOUT,
-
-            element: (
-              <PlaceholderPage
-                title="Live Workout"
-                description="Real-time pose detection and AI coaching."
-              />
-            ),
-          },
+  path: ROUTES.LIVE_WORKOUT,
+  element: <LiveWorkoutPage />,
+},
 
           {
             path: ROUTES.HISTORY,

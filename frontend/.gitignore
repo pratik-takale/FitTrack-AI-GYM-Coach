@@ -29,3 +29,7 @@ dist-ssr
 
 # Test coverage
 coverage/
+# Generated MediaPipe assets
+/frontend/public/mediapipe/wasm/
+/frontend/public/models/pose_landmarker_lite.task
+/frontend/public/models/*.tmp

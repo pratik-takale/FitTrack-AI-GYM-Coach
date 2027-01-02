@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 
 import {
@@ -6,14 +7,12 @@ import {
   useNavigate,
   useLocation,
 } from 'react-router-dom'
-import {
-  getPostLoginPath,
-} from '../lib/auth-redirect'
+
+import { getPostLoginPath } from '../lib/auth-redirect'
+
 import { useForm } from 'react-hook-form'
 
-import {
-  zodResolver,
-} from '@hookform/resolvers/zod'
+import { zodResolver } from '@hookform/resolvers/zod'
 
 import {
   CircleAlert,
@@ -55,12 +54,16 @@ export default function LoginPage() {
   const navigate = useNavigate()
 
   const location = useLocation()
+
   const destination =
-  getPostLoginPath(location.state)
+    getPostLoginPath(location.state)
+
   const registered =
     location.state?.registered === true
+
   const signedOut =
-  location.state?.signedOut === true
+    location.state?.signedOut === true
+
   const {
     isAuthenticated,
     isInitializing,
@@ -72,7 +75,6 @@ export default function LoginPage() {
 
   const {
     register,
-
     handleSubmit,
 
     formState: {
@@ -82,9 +84,7 @@ export default function LoginPage() {
 
   } = useForm<LoginFormValues>({
 
-    resolver: zodResolver(
-      loginSchema,
-    ),
+    resolver: zodResolver(loginSchema),
 
     defaultValues: {
       email: '',
@@ -108,25 +108,20 @@ export default function LoginPage() {
 
     try {
 
-      await authSession.login(
-        values,
-      )
+      await authSession.login(values)
 
       navigate(
-  destination,
-
-  {
-    replace: true,
-  },
-)
+        destination,
+        {
+          replace: true,
+        },
+      )
 
     } catch (error) {
 
       if (error instanceof ApiError) {
 
-        setServerError(
-          error.message,
-        )
+        setServerError(error.message)
 
       } else {
 
@@ -146,9 +141,9 @@ export default function LoginPage() {
 
     return (
       <Navigate
-  to={destination}
-  replace
-/>
+        to={destination}
+        replace
+      />
     )
   }
 
@@ -157,10 +152,7 @@ export default function LoginPage() {
   // Initial Session Loading
   // --------------------------------------------------
 
-  if (
-    isInitializing &&
-    !isSubmitting
-  ) {
+  if (isInitializing) {
 
     return (
       <main className="flex min-h-[60vh] items-center justify-center">
@@ -230,6 +222,31 @@ export default function LoginPage() {
 
               Account created successfully.
               You can now sign in.
+
+            </span>
+
+          </div>
+        )}
+
+
+        {/* Signed Out Success Message */}
+
+        {signedOut && !serverError && (
+
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success"
+          >
+
+            <CircleCheck
+              size={18}
+              className="shrink-0"
+              aria-hidden="true"
+            />
+
+            <span>
+
+              You have been signed out successfully.
 
             </span>
 
@@ -317,10 +334,9 @@ export default function LoginPage() {
             <LogIn size={18} />
           )}
 
-          {
-            isSubmitting
-              ? 'Signing in...'
-              : 'Sign in'
+          {isSubmitting
+            ? 'Signing in...'
+            : 'Sign in'
           }
 
         </Button>
