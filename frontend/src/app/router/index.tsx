@@ -8,9 +8,9 @@ import DashboardPage from '../../pages/DashboardPage'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 
 import HomePage from '../../pages/HomePage'
-
+import ExercisesPage from '../../pages/ExercisesPage'
 import LoginPage from '../../pages/LoginPage'
-
+import WorkoutPlannerPage from '../../pages/WorkoutPlannerPage'
 import RegisterPage from '../../pages/RegisterPage'
 
 import PlaceholderPage from '../../pages/PlaceholderPage'
@@ -101,26 +101,14 @@ export const router = createBrowserRouter([
 },
 
           {
-            path: ROUTES.EXERCISES,
+  path: ROUTES.EXERCISES,
+  element: <ExercisesPage />,
+},
 
-            element: (
-              <PlaceholderPage
-                title="Exercise Library"
-                description="Explore supported exercises."
-              />
-            ),
-          },
-
-          {
-            path: ROUTES.WORKOUTS,
-
-            element: (
-              <PlaceholderPage
-                title="Workout Planner"
-                description="Plan your exercise sessions."
-              />
-            ),
-          },
+         {
+  path: ROUTES.WORKOUTS,
+  element: <WorkoutPlannerPage />,
+}, 
 
           {
   path: ROUTES.LIVE_WORKOUT,

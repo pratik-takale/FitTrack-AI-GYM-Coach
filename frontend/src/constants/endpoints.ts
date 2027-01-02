@@ -17,8 +17,13 @@ export const API_ENDPOINTS = {
   BROWSER_LOGOUT: '/auth/browser/logout',
 },
   EXERCISES: {
-    LIST: '/exercises',
-  },
+
+  LIST: '/exercises/',
+
+  DETAILS: (slug: string) =>
+    `/exercises/${encodeURIComponent(slug)}`,
+
+},
 
   WORKOUTS: {
     CREATE: '/workouts',
