@@ -85,6 +85,27 @@ class Settings(BaseSettings):
     REDIS_CONNECT_TIMEOUT: float = 2.0
     REDIS_WORKOUT_TTL_SECONDS: int = 3600
     WS_WORKOUT_RECHECK_SECONDS: float = 2.0
+    # AI Coaching Configuration
+
+    COACH_ENABLED: bool = False
+
+    GROQ_API_KEY: SecretStr | None = None
+
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+
+    GROQ_TIMEOUT_SECONDS: float = 5.0
+
+    GROQ_MAX_RETRIES: int = 0
+
+    COACH_TEMPERATURE: float = 0.3
+
+    COACH_MAX_COMPLETION_TOKENS: int = 512
+
+    COACH_COOLDOWN_SECONDS: int = 8
+
+    COACH_QUEUE_SIZE: int = 4
+    COACH_EVENT_TTL_SECONDS: int = 86400
+    COACH_WORKER_COUNT: int = 2
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

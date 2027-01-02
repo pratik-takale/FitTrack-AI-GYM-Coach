@@ -1,6 +1,17 @@
 import json
 import time
+import asyncio
+from app.models.coach_feedback import CoachFeedback
+from unittest.mock import AsyncMock
 
+from app.main import app
+from app.schemas.coach import CoachFeedbackResponse
+from app.services.coach_admission import CoachAdmission
+from app.services.coach_service import CoachService
+from app.services.coach_pipeline import CoachPipeline
+from app.services.coach_feedback_service import (
+    persist_coach_feedback,
+)
 from pathlib import Path
 from uuid import uuid4
 from unittest.mock import Mock
@@ -236,7 +247,14 @@ def make_auth(workout_client):
                 WorkoutSet.session_id.in_(session_ids)
             )
 
-            # Delete form events first.
+                        # Delete coach feedback first.
+            db.execute(
+                delete(CoachFeedback).where(
+                    CoachFeedback.session_id.in_(session_ids)
+                )
+            )
+
+            # Delete form events.
             db.execute(
                 delete(FormEvent).where(
                     FormEvent.set_id.in_(set_ids)
@@ -901,3 +919,274 @@ def test_concurrent_workout_updates(
         ).all()
 
         assert len(events) == 1
+@pytest.fixture
+def integration_coach_pipeline(
+    workout_client,
+    auth_headers,
+    monkeypatch,
+):
+    async def fake_generate_feedback(event):
+        return CoachFeedbackResponse(
+            event_id=event.event_id,
+            session_id=event.session_id,
+            set_id=event.set_id,
+            event_type=event.event_type,
+            message="Great work! Keep your movements controlled.",
+            source="llm",
+            model_name="test-model",
+        )
+
+    llm = AsyncMock()
+
+    llm.generate_feedback.side_effect = (
+        fake_generate_feedback
+    )
+
+    monkeypatch.setattr(
+        "app.services.coach_service.admit_coach_event",
+        lambda *args, **kwargs: CoachAdmission.ALLOW_LLM,
+    )
+
+    async def install_pipeline():
+
+        pipeline = CoachPipeline(
+            coach_service=CoachService(
+                llm_service=llm,
+            ),
+            queue_size=8,
+            worker_count=1,
+            persist_feedback=persist_coach_feedback,
+        )
+
+        pipeline.start()
+
+        app.state.coach_pipeline = pipeline
+
+        return pipeline
+
+    pipeline = workout_client.portal.call(
+        install_pipeline
+    )
+
+    try:
+        yield pipeline, llm
+
+    finally:
+
+        async def shutdown_pipeline():
+
+            app.state.coach_pipeline = None
+
+            await pipeline.close()
+
+        workout_client.portal.call(
+            shutdown_pipeline
+        )
+def wait_for_coaching(client, pipeline):
+
+    async def wait():
+
+        await asyncio.wait_for(
+            pipeline.wait_until_idle(),
+            timeout=5,
+        )
+
+    client.portal.call(wait)
+
+def poll_coaching(websocket):
+
+    websocket.send_json({
+        "type": "coach_poll",
+    })
+
+    response = websocket.receive_json()
+
+    assert response["type"] == "coach_feedback"
+
+    return response["items"]
+def test_coach_e2e_workout_started(
+    workout_client,
+    auth_headers,
+    integration_coach_pipeline,
+):
+
+    pipeline, llm = integration_coach_pipeline
+
+    workout = create_test_workout(
+        workout_client,
+        auth_headers,
+        target_sets=1,
+        reps_per_set=2,
+    )
+
+    session_id = workout.get(
+        "id",
+        workout.get("session_id"),
+    )
+
+    sets = workout.get(
+        "sets",
+        workout.get("workout_sets"),
+    )
+
+    set_id = sets[0]["id"]
+
+    with workout_client.websocket_connect(
+        WS_URL,
+        headers=WS_ORIGIN,
+    ) as ws:
+
+        authenticate_workout_socket(
+            ws,
+            auth_headers,
+        )
+
+        started = start_saved_set(
+            ws,
+            session_id,
+            set_id,
+        )
+
+        assert started["type"] == "set_started"
+
+        wait_for_coaching(
+            workout_client,
+            pipeline,
+        )
+
+        items = poll_coaching(ws)
+
+        print("COACH FEEDBACK ITEMS:", items)
+
+        print(
+        "LLM CALL COUNT:",
+        llm.generate_feedback.await_count,
+)
+
+        history_debug = workout_client.get(
+        f"{BASE_URL}/{session_id}/coach-feedback",
+        headers=auth_headers,
+)
+
+        print("HISTORY STATUS:", history_debug.status_code)
+        print("HISTORY RESPONSE:", history_debug.json())
+
+        assert len(items) == 1
+
+        feedback = items[0]
+
+        assert feedback["event_type"] == "workout_started"
+
+        assert feedback["source"] == "llm"
+
+        assert feedback["session_id"] == session_id
+
+        assert feedback["set_id"] == set_id
+
+        assert feedback["message"]
+
+        assert poll_coaching(ws) == []
+
+    llm.generate_feedback.assert_awaited_once()
+
+    history = workout_client.get(
+        f"{BASE_URL}/{session_id}/coach-feedback",
+        headers=auth_headers,
+    )
+
+    assert history.status_code == 200
+
+    data = history.json()
+
+    assert data["total"] >= 1
+
+    assert any(
+        item["event_id"] == feedback["event_id"]
+        for item in data["items"]
+    )
+def test_coach_e2e_workout_completed(
+    workout_client,
+    auth_headers,
+    integration_coach_pipeline,
+):
+    pipeline, llm = integration_coach_pipeline
+
+    workout = create_test_workout(
+        workout_client,
+        auth_headers,
+        target_sets=1,
+        reps_per_set=1,
+    )
+
+    session_id = workout.get(
+        "id",
+        workout.get("session_id"),
+    )
+
+    sets = workout.get(
+        "sets",
+        workout.get("workout_sets"),
+    )
+
+    set_id = sets[0]["id"]
+
+    with workout_client.websocket_connect(
+        WS_URL,
+        headers=WS_ORIGIN,
+    ) as ws:
+
+        authenticate_workout_socket(
+            ws,
+            auth_headers,
+        )
+
+        start_saved_set(
+            ws,
+            session_id,
+            set_id,
+        )
+
+        wait_for_coaching(
+            workout_client,
+            pipeline,
+        )
+
+        poll_coaching(ws)
+
+        result = replay_until(
+            ws,
+            lambda response: response.get(
+                "workout_completed",
+                False,
+            ),
+        )
+
+        assert result["workout_completed"] is True
+
+        wait_for_coaching(
+            workout_client,
+            pipeline,
+        )
+
+        items = poll_coaching(ws)
+
+        assert any(
+            item["event_type"] == "workout_completed"
+            for item in items
+        )
+
+    history = workout_client.get(
+        f"{BASE_URL}/{session_id}/coach-feedback",
+        headers=auth_headers,
+    )
+
+    assert history.status_code == 200
+
+    events = {
+        item["event"]
+        for item in history.json()["items"]
+    }
+
+    assert "workout_started" in events
+    assert "workout_completed" in events
+    assert llm.generate_feedback.await_count >= 2

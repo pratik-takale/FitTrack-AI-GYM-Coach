@@ -1,9 +1,16 @@
 
 from datetime import datetime
-
 from sqlalchemy import (
-    String, Text, ForeignKey,
-    DateTime, func
+    Column,
+    Integer,
+    String,
+    Text,
+    DateTime,
+    Uuid,
+    ForeignKey,
+    UniqueConstraint,
+    CheckConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -34,3 +41,32 @@ class CoachFeedback(Base):
     session = relationship(
         "WorkoutSession", back_populates="coach_feedback"
     )
+    event_id = Column(
+    Uuid(as_uuid=True),
+    nullable=True,
+)
+
+    set_id = Column(
+    Integer,
+    ForeignKey(
+        "workout_sets.id",
+        name="fk_coach_feedback_set_id",
+        ondelete="SET NULL",
+    ),
+    nullable=True,
+)
+
+    source = Column(
+    String(16),
+    nullable=True,
+)
+__table_args__ = (
+    UniqueConstraint(
+        "event_id",
+        name="uq_coach_feedback_event_id",
+    ),
+    CheckConstraint(
+        "source IS NULL OR source IN ('llm', 'fallback')",
+        name="ck_coach_feedback_source",
+    ),
+)

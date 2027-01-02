@@ -8,13 +8,56 @@ from pydantic import (
     SecretStr,
     TypeAdapter,
 )
+
 from app.schemas.workout import WorkoutProgressResponse
 from app.schemas.pose import PoseFrame
 from app.schemas.detection import DetectionResult
+from app.schemas.coach import CoachFeedbackResponse
 
-class StartSessionMessage(BaseModel):
 
-    model_config = ConfigDict(extra="forbid")
+# -----------------------
+# Client message base
+# -----------------------
+
+class ClientMessageBase(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+
+# -----------------------
+# Client messages
+# -----------------------
+
+class AuthMessage(ClientMessageBase):
+
+    type: Literal["auth"]
+
+    access_token: SecretStr = Field(
+        min_length=1,
+        max_length=4096,
+    )
+
+
+class StartWorkoutMessage(ClientMessageBase):
+
+    type: Literal["start"]
+
+    exercise_slug: str = Field(
+        min_length=1,
+        max_length=100,
+        pattern=r"^[a-z0-9_]+$",
+    )
+
+    smoothing_mode: Literal[
+        "raw",
+        "landmark",
+        "angle",
+    ] = "landmark"
+
+
+class StartSessionMessage(ClientMessageBase):
 
     type: Literal["start_session"] = "start_session"
 
@@ -33,40 +76,12 @@ class StartSessionMessage(BaseModel):
         "landmark",
         "angle",
     ] = "landmark"
-# -----------------------
-# Client messages
-# -----------------------
 
-class ClientMessageBase(BaseModel):
 
-    model_config = ConfigDict(
-        extra="forbid"
-    )
+class CoachPollMessage(ClientMessageBase):
 
-class AuthMessage(ClientMessageBase):
+    type: Literal["coach_poll"]
 
-    type: Literal["auth"]
-
-    access_token: SecretStr = Field(
-        min_length=1,
-        max_length=4096,
-    )
-
-class StartWorkoutMessage(ClientMessageBase):
-
-    type: Literal["start"]
-
-    exercise_slug: str = Field(
-        min_length=1,
-        max_length=100,
-        pattern=r"^[a-z0-9_]+$",
-    )
-
-    smoothing_mode: Literal[
-        "raw",
-        "landmark",
-        "angle",
-    ] = "landmark"
 
 class PoseFrameMessage(ClientMessageBase):
 
@@ -74,34 +89,42 @@ class PoseFrameMessage(ClientMessageBase):
 
     frame: PoseFrame
 
+
 class MissingPoseMessage(ClientMessageBase):
 
     type: Literal["no_pose"]
 
     timestamp_ms: int = Field(ge=0)
 
+
 class PingMessage(ClientMessageBase):
 
     type: Literal["ping"]
+
 
 class StopWorkoutMessage(ClientMessageBase):
 
     type: Literal["stop"]
 
+
+# -----------------------
+# Client message union
+# -----------------------
+
 ClientMessage = Annotated[
     AuthMessage
     | StartWorkoutMessage
     | StartSessionMessage
+    | CoachPollMessage
     | PoseFrameMessage
     | MissingPoseMessage
     | PingMessage
     | StopWorkoutMessage,
-
     Field(discriminator="type"),
 ]
 
 client_message_adapter = TypeAdapter(ClientMessage)
-client_message_adapter = TypeAdapter(ClientMessage)
+
 
 # -----------------------
 # Server messages
@@ -112,6 +135,7 @@ class AuthenticatedMessage(BaseModel):
     type: Literal["authenticated"] = "authenticated"
 
     user_id: int
+
 
 class WorkoutStartedMessage(BaseModel):
 
@@ -125,6 +149,7 @@ class WorkoutStartedMessage(BaseModel):
 
     reps: int = 0
 
+
 class DetectionMessage(BaseModel):
 
     type: Literal["detection"] = "detection"
@@ -132,6 +157,7 @@ class DetectionMessage(BaseModel):
     timestamp_ms: int
 
     result: DetectionResult
+
 
 class WorkoutStoppedMessage(BaseModel):
 
@@ -143,9 +169,11 @@ class WorkoutStoppedMessage(BaseModel):
 
     reps: int
 
+
 class PongMessage(BaseModel):
 
     type: Literal["pong"] = "pong"
+
 
 class ErrorMessage(BaseModel):
 
@@ -154,6 +182,8 @@ class ErrorMessage(BaseModel):
     code: str
 
     message: str
+
+
 class WorkoutSetStartedMessage(BaseModel):
 
     type: Literal["set_started"] = "set_started"
@@ -201,3 +231,12 @@ class WorkoutSessionStoppedMessage(BaseModel):
     session_id: int
 
     set_id: int
+
+
+class CoachFeedbackBatchMessage(BaseModel):
+
+    type: Literal["coach_feedback"] = "coach_feedback"
+
+    items: list[CoachFeedbackResponse] = Field(
+        default_factory=list
+    )

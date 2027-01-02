@@ -16,7 +16,10 @@ from app.models.user import User
 
 from app.repositories import workout_repository
 
-from app.services import workout_service
+from app.services import (
+    workout_service,
+    coach_feedback_service,
+)
 
 from app.schemas.workout import (
     WorkoutCreate,
@@ -25,12 +28,20 @@ from app.schemas.workout import (
     WorkoutHistoryResponse,
 )
 
+from app.schemas.coach import (
+    CoachHistoryResponse,
+)
+
 
 router = APIRouter(
     prefix="/workouts",
     tags=["Workouts"],
 )
 
+
+# --------------------------------------------------
+# Error Handling
+# --------------------------------------------------
 
 @contextmanager
 def handle_workout_errors():
@@ -60,6 +71,10 @@ def handle_workout_errors():
         ) from exc
 
 
+# --------------------------------------------------
+# Create Workout
+# --------------------------------------------------
+
 @router.post(
     "",
     response_model=WorkoutSessionResponse,
@@ -81,6 +96,10 @@ def create_workout(
         )
 
 
+# --------------------------------------------------
+# Workout History
+# --------------------------------------------------
+
 @router.get(
     "",
     response_model=WorkoutHistoryResponse,
@@ -101,6 +120,10 @@ def get_workout_history(
     )
 
 
+# --------------------------------------------------
+# Active Workouts
+# --------------------------------------------------
+
 @router.get(
     "/active",
     response_model=list[WorkoutSessionResponse],
@@ -116,6 +139,10 @@ def get_active_workouts(
         user_id=current_user.id,
     )
 
+
+# --------------------------------------------------
+# Workout Details
+# --------------------------------------------------
 
 @router.get(
     "/{session_id}",
@@ -137,6 +164,10 @@ def get_workout(
         )
 
 
+# --------------------------------------------------
+# Workout Progress
+# --------------------------------------------------
+
 @router.get(
     "/{session_id}/progress",
     response_model=WorkoutProgressResponse,
@@ -157,6 +188,10 @@ def get_workout_progress(
         )
 
 
+# --------------------------------------------------
+# Cancel Workout
+# --------------------------------------------------
+
 @router.post(
     "/{session_id}/cancel",
     response_model=WorkoutSessionResponse,
@@ -174,4 +209,32 @@ def cancel_workout(
             db=db,
             session_id=session_id,
             user_id=current_user.id,
+        )
+
+
+# --------------------------------------------------
+# AI Coach Feedback History
+# --------------------------------------------------
+
+@router.get(
+    "/{session_id}/coach-feedback",
+    response_model=CoachHistoryResponse,
+    summary="Get AI coaching feedback history",
+)
+def get_coach_feedback_history(
+    session_id: int,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
+    with handle_workout_errors():
+
+        return coach_feedback_service.get_feedback_history(
+            db=db,
+            user_id=current_user.id,
+            session_id=session_id,
+            page=page,
+            page_size=page_size,
         )

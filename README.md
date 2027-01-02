@@ -272,3 +272,76 @@ Portfolio Project
 - Redis Failure and Recovery Testing
 - Concurrent Database Update Testing
 - Regression Testing
+
+
+## AI Coaching Engine
+
+FitTrack includes an asynchronous AI coaching engine
+that provides real-time workout feedback based on
+exercise performance and detected form issues.
+
+### Features
+
+- Groq LLM integration with structured responses.
+- Event-driven coaching architecture.
+- Rule-based fallback feedback.
+- Asynchronous background workers.
+- Redis-based cooldown and event deduplication.
+- PostgreSQL coaching feedback persistence.
+- Authenticated feedback history API.
+- Real-time feedback delivery through WebSocket.
+- Graceful degradation when the LLM is unavailable.
+- Unit and integration testing.
+
+### Coaching Events
+
+- workout_started
+- set_started
+- set_completed
+- workout_completed
+- form_issue
+- no_pose_detected
+
+### Coaching Architecture
+
+Pose Detection
+    → Detection Engine
+    → Coaching Event Tracker
+    → Redis Admission Control
+    → Asynchronous Coaching Pipeline
+    → Groq LLM / Rule-Based Fallback
+    → PostgreSQL Persistence
+    → WebSocket Feedback Delivery
+
+### Feedback History API
+
+GET /api/v1/workouts/{session_id}/coach-feedback
+
+Query parameters:
+
+- page: Default 1
+- page_size: Default 20
+
+Authentication: Bearer access token required.
+
+### WebSocket Feedback
+
+Client message:
+
+```json
+{
+    "type": "coach_poll"
+}
+```
+
+The server returns available coaching feedback
+for the authenticated workout connection.
+
+### Limitations
+
+- Pose analysis depends on camera placement and
+  landmark visibility.
+- Exercise form detection uses rule-based thresholds.
+- Coaching jobs use an in-memory bounded queue.
+- The system is not a replacement for a qualified
+  fitness professional.

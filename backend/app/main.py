@@ -1,16 +1,18 @@
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from app.api.workouts import router as workout_router
+
 from redis.exceptions import RedisError
+
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
+
 from app.core.logging import setup_logging, get_logger
+
 from app.core.exceptions import (
     global_exception_handler,
     validation_exception_handler,
@@ -21,8 +23,11 @@ from app.db.session import engine
 
 from app.api.exercises import router as exercise_router
 from app.api.auth import router as auth_router
+from app.api.workouts import router as workout_router
 
 from app.websockets.workout import router as workout_ws_router
+
+from app.services.coach_runtime import coach_runtime
 
 
 # --------------------------------------------------
@@ -30,6 +35,7 @@ from app.websockets.workout import router as workout_ws_router
 # --------------------------------------------------
 
 setup_logging()
+
 logger = get_logger(__name__)
 
 
@@ -39,12 +45,28 @@ logger = get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Starting %s", settings.APP_NAME)
-    logger.info("Environment: %s", settings.APP_ENV)
 
-    yield
+    logger.info(
+        "Starting %s",
+        settings.APP_NAME,
+    )
 
-    logger.info("Application shutting down")
+    logger.info(
+        "Environment: %s",
+        settings.APP_ENV,
+    )
+
+    try:
+
+        async with coach_runtime(app):
+
+            yield
+
+    finally:
+
+        logger.info(
+            "Application shutting down"
+        )
 
 
 # --------------------------------------------------
@@ -98,12 +120,15 @@ app.include_router(
     workout_router,
     prefix=settings.API_V1_PREFIX,
 )
+
+
 # --------------------------------------------------
 # Root Endpoint
 # --------------------------------------------------
 
 @app.get("/")
 def root():
+
     return {
         "message": f"Welcome to {settings.APP_NAME}"
     }
@@ -115,6 +140,7 @@ def root():
 
 @app.get("/health", tags=["Health"])
 def health_check():
+
     return {
         "status": "healthy",
         "service": "fittrack-backend",
@@ -129,8 +155,11 @@ def health_check():
 
 @app.get("/health/db", tags=["Health"])
 def database_health():
+
     try:
+
         with engine.connect() as connection:
+
             connection.execute(text("SELECT 1"))
 
         return {
@@ -139,7 +168,10 @@ def database_health():
         }
 
     except SQLAlchemyError:
-        logger.exception("Database health check failed")
+
+        logger.exception(
+            "Database health check failed"
+        )
 
         return JSONResponse(
             status_code=503,
@@ -156,10 +188,13 @@ def database_health():
 
 @app.get("/health/redis", tags=["Health"])
 def redis_health():
+
     try:
+
         redis_client = get_redis()
 
         if not redis_client.ping():
+
             raise RedisError("Redis ping failed")
 
         return {
@@ -168,7 +203,10 @@ def redis_health():
         }
 
     except RedisError:
-        logger.exception("Redis health check failed")
+
+        logger.exception(
+            "Redis health check failed"
+        )
 
         raise HTTPException(
             status_code=503,

@@ -39,6 +39,24 @@ from app.schemas.websocket import (
     AuthenticatedMessage,
     ErrorMessage,
     client_message_adapter,
+    CoachPollMessage,
+    WorkoutSetStartedMessage,
+    WorkoutSessionDetectionMessage,
+    WorkoutSessionStoppedMessage,
+    WorkoutStartedMessage,
+)
+
+from app.websockets.coach_events import (
+    CoachEventTracker,
+)
+
+from app.websockets.coach_dispatcher import (
+    dispatch_coaching_events,
+)
+
+from app.websockets.coach_mailbox import (
+    CoachMailbox,
+    poll_coach_feedback,
 )
 
 
@@ -92,6 +110,19 @@ async def workout_websocket(
 
     receive_task = None
 
+    # AI Coach components: one instance per connection.
+    coach_tracker = CoachEventTracker()
+
+    coach_mailbox = CoachMailbox(
+        max_items=settings.COACH_QUEUE_SIZE
+    )
+
+    coach_pipeline = getattr(
+        websocket.app.state,
+        "coach_pipeline",
+        None,
+    )
+
     logger.info(
         "WebSocket connected: user_id=%s, active=%s",
         connection.user_id,
@@ -139,7 +170,6 @@ async def workout_websocket(
 
             done, _ = await asyncio.wait(
                 {receive_task},
-
                 timeout=monitor.next_wait_seconds(),
             )
 
@@ -181,7 +211,6 @@ async def workout_websocket(
 
                 response = ErrorMessage(
                     code="RATE_LIMIT_EXCEEDED",
-
                     message="Too many WebSocket messages",
                 )
 
@@ -223,7 +252,6 @@ async def workout_websocket(
 
                 response = ErrorMessage(
                     code="INVALID_MESSAGE",
-
                     message="Invalid WebSocket message",
                 )
 
@@ -233,14 +261,91 @@ async def workout_websocket(
 
                 continue
 
-            # Dispatch to the message handler.
-            response = await handle_message(
-                connection,
-                message,
-            )
+            # Handle coach feedback polling separately.
+            if isinstance(message, CoachPollMessage):
 
-            # Do not return protected data
-            # after access token expiration.
+                response = await poll_coach_feedback(
+                    coach_mailbox,
+                    connection.user_id,
+                )
+
+            else:
+
+                # Dispatch normal workout messages.
+                response = await handle_message(
+                    connection,
+                    message,
+                )
+
+                # Bind the AI Coach to the active persistent set.
+                if isinstance(
+                    response,
+                    WorkoutSetStartedMessage,
+                ):
+
+                    state = connection.persistent_workout
+
+                    if state is not None:
+
+                        coach_mailbox.bind(
+                            session_id=state.session_id,
+                            set_id=state.set_id,
+                            stream_token=state.stream_token,
+                        )
+
+                # Mark mailbox completed when workout finishes.
+                elif isinstance(
+                    response,
+                    WorkoutSessionDetectionMessage,
+                ):
+
+                    if (
+                        response.set_completed
+                        or response.workout_completed
+                    ):
+
+                        coach_mailbox.mark_completed()
+
+                # Invalidate coach context for new or stopped workouts.
+                elif isinstance(
+                    response,
+                    (
+                        WorkoutSessionStoppedMessage,
+                        WorkoutStartedMessage,
+                    ),
+                ):
+
+                    coach_mailbox.invalidate()
+
+                    coach_tracker.reset()
+
+                # Reset coach state when the persistent workout
+                # becomes invalid.
+                elif isinstance(response, ErrorMessage):
+
+                    if response.code in (
+                        "WORKOUT_NOT_FOUND",
+                        "STALE_WORKOUT_STREAM",
+                        "INVALID_WORKOUT_STATE",
+                    ):
+
+                        coach_mailbox.invalidate()
+
+                        coach_tracker.reset()
+
+                # Dispatch coaching events only when a workout
+                # context is currently bound.
+                if coach_mailbox.context is not None:
+
+                    dispatch_coaching_events(
+                        pipeline=coach_pipeline,
+                        tracker=coach_tracker,
+                        user_id=connection.user_id,
+                        response=response,
+                        deliver=coach_mailbox.delivery_callback(),
+                    )
+
+            # Do not return protected data after token expiration.
             if monitor.token_expired():
 
                 await safe_close(websocket, 1008)
@@ -286,6 +391,11 @@ async def workout_websocket(
                 receive_task,
                 return_exceptions=True,
             )
+
+        # Release AI Coach state and active workout context.
+        coach_mailbox.invalidate()
+
+        coach_tracker.reset()
 
         # Release connection and workout state.
         connection_manager.unregister(
