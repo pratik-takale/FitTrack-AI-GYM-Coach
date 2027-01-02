@@ -345,3 +345,37 @@ for the authenticated workout connection.
 - Coaching jobs use an in-memory bounded queue.
 - The system is not a replacement for a qualified
   fitness professional.
+## React Frontend Architecture
+
+The FitTrack frontend is built using React, TypeScript,
+Vite and Tailwind CSS.
+
+### Frontend Features
+
+- Feature-based application architecture
+- Responsive dashboard layout
+- React Router navigation
+- Reusable UI component library
+- Centralized Axios API client
+- TanStack Query server state management
+- Zod environment validation
+- In-memory access token management
+- Centralized API error handling
+- FastAPI CORS integration
+- Vitest and React Testing Library unit tests
+
+### Run Frontend
+
+1. Navigate to the frontend directory.
+2. Run npm install.
+3. Copy .env.example to .env.local.
+4. Run npm run dev.
+
+Frontend: http://localhost:5173
+Backend: http://localhost:8000
+
+### Run Frontend Tests
+
+npm run test
+npm run lint
+npm run build

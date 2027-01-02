@@ -1,3 +1,4 @@
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -81,7 +82,29 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# --------------------------------------------------
+# CORS Middleware
+# --------------------------------------------------
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=[
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+    ],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+    ],
+    max_age=600,
+)
 # --------------------------------------------------
 # Exception Handlers
 # --------------------------------------------------

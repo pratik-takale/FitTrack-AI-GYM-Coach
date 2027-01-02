@@ -106,6 +106,10 @@ class Settings(BaseSettings):
     COACH_QUEUE_SIZE: int = 4
     COACH_EVENT_TTL_SECONDS: int = 86400
     COACH_WORKER_COUNT: int = 2
+    # Frontend CORS configuration
+    CORS_ALLOWED_ORIGINS: list[str] = Field(
+    default_factory=list
+)
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
