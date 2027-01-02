@@ -8,10 +8,31 @@ from pydantic import (
     SecretStr,
     TypeAdapter,
 )
-
+from app.schemas.workout import WorkoutProgressResponse
 from app.schemas.pose import PoseFrame
 from app.schemas.detection import DetectionResult
 
+class StartSessionMessage(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["start_session"] = "start_session"
+
+    session_id: int = Field(
+        gt=0,
+        strict=True,
+    )
+
+    set_id: int = Field(
+        gt=0,
+        strict=True,
+    )
+
+    smoothing_mode: Literal[
+        "raw",
+        "landmark",
+        "angle",
+    ] = "landmark"
 # -----------------------
 # Client messages
 # -----------------------
@@ -68,9 +89,9 @@ class StopWorkoutMessage(ClientMessageBase):
     type: Literal["stop"]
 
 ClientMessage = Annotated[
-
     AuthMessage
     | StartWorkoutMessage
+    | StartSessionMessage
     | PoseFrameMessage
     | MissingPoseMessage
     | PingMessage
@@ -79,6 +100,7 @@ ClientMessage = Annotated[
     Field(discriminator="type"),
 ]
 
+client_message_adapter = TypeAdapter(ClientMessage)
 client_message_adapter = TypeAdapter(ClientMessage)
 
 # -----------------------
@@ -132,3 +154,50 @@ class ErrorMessage(BaseModel):
     code: str
 
     message: str
+class WorkoutSetStartedMessage(BaseModel):
+
+    type: Literal["set_started"] = "set_started"
+
+    session_id: int
+
+    set_id: int
+
+    smoothing_mode: Literal[
+        "raw",
+        "landmark",
+        "angle",
+    ]
+
+    progress: WorkoutProgressResponse
+
+
+class WorkoutSessionDetectionMessage(BaseModel):
+
+    type: Literal[
+        "session_detection"
+    ] = "session_detection"
+
+    session_id: int
+
+    set_id: int
+
+    timestamp_ms: int = Field(ge=0)
+
+    result: DetectionResult
+
+    progress: WorkoutProgressResponse
+
+    set_completed: bool = False
+
+    workout_completed: bool = False
+
+
+class WorkoutSessionStoppedMessage(BaseModel):
+
+    type: Literal[
+        "session_stopped"
+    ] = "session_stopped"
+
+    session_id: int
+
+    set_id: int

@@ -8,11 +8,14 @@ from app.core.config import settings
 from app.websockets.auth import WebSocketAuthContext
 from app.services.detection_engine import DetectionEngine
 
+
+from app.websockets.workout_state import PersistentWorkoutState
+
 from app.schemas.websocket import (
     WorkoutStartedMessage,
     WorkoutStoppedMessage,
+    WorkoutSessionStoppedMessage,
 )
-
 
 class WorkoutAlreadyActiveError(Exception):
     pass
@@ -38,7 +41,7 @@ class ConnectionState:
     )
 
     engine: DetectionEngine | None = None
-
+    persistent_workout: PersistentWorkoutState | None = None
     @property
     def user_id(self) -> int:
 
@@ -48,7 +51,10 @@ class ConnectionState:
     def has_active_workout(self) -> bool:
 
         return self.engine is not None
+    @property
+    def has_persistent_workout(self) -> bool:
 
+        return self.persistent_workout is not None
     def start_workout(
         self,
         exercise_slug: str,
@@ -102,25 +108,35 @@ class ConnectionState:
             )
 
         return self.engine
-
-    def stop_workout(self) -> WorkoutStoppedMessage:
+    def stop_workout(
+        self,
+    ) -> WorkoutStoppedMessage | WorkoutSessionStoppedMessage:
 
         engine = self.require_engine()
 
-        response = WorkoutStoppedMessage(
-            exercise_slug=engine.exercise,
+        if self.persistent_workout is not None:
 
-            reps=engine.reps,
+            response = WorkoutSessionStoppedMessage(
+                session_id=self.persistent_workout.session_id,
+                set_id=self.persistent_workout.set_id,
         )
 
-        self.engine = None
+        else:
+
+            response = WorkoutStoppedMessage(
+                exercise_slug=engine.exercise,
+                reps=engine.reps,
+        )
+
+        self.clear()
 
         return response
-
+    
     def clear(self) -> None:
 
         self.engine = None
 
+        self.persistent_workout = None
 
 class ConnectionManager:
 

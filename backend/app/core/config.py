@@ -78,6 +78,13 @@ class Settings(BaseSettings):
 )
 
     WS_MESSAGE_BURST: int = Field(default=30, gt=0)
+    # Redis Configuration
+    REDIS_URL: str = "redis://127.0.0.1:6380/0"
+    REDIS_MAX_CONNECTIONS: int = 20
+    REDIS_SOCKET_TIMEOUT: float = 2.0
+    REDIS_CONNECT_TIMEOUT: float = 2.0
+    REDIS_WORKOUT_TTL_SECONDS: int = 3600
+    WS_WORKOUT_RECHECK_SECONDS: float = 2.0
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

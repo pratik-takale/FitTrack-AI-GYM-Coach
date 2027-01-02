@@ -1,23 +1,41 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from app.api.workouts import router as workout_router
+from redis.exceptions import RedisError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.core.logging import setup_logging, get_logger
-from app.core.exceptions import global_exception_handler
-from app.websockets.workout import router as workout_ws_router
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from fastapi.responses import JSONResponse
-from app.api.exercises import router as exercise_router
+from app.core.exceptions import (
+    global_exception_handler,
+    validation_exception_handler,
+)
+
+from app.db.redis import get_redis
 from app.db.session import engine
+
+from app.api.exercises import router as exercise_router
 from app.api.auth import router as auth_router
-from fastapi.exceptions import RequestValidationError
-from app.core.exceptions import validation_exception_handler
+
+from app.websockets.workout import router as workout_ws_router
+
+
+# --------------------------------------------------
+# Logging Configuration
+# --------------------------------------------------
+
 setup_logging()
 logger = get_logger(__name__)
 
+
+# --------------------------------------------------
+# Application Lifespan
+# --------------------------------------------------
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,6 +47,10 @@ async def lifespan(app: FastAPI):
     logger.info("Application shutting down")
 
 
+# --------------------------------------------------
+# FastAPI Application
+# --------------------------------------------------
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
@@ -36,29 +58,60 @@ app = FastAPI(
     description="AI-powered real-time fitness coaching API",
     lifespan=lifespan,
 )
-app.include_router(
-    exercise_router,
-    prefix=settings.API_V1_PREFIX
+
+
+# --------------------------------------------------
+# Exception Handlers
+# --------------------------------------------------
+
+app.add_exception_handler(
+    Exception,
+    global_exception_handler,
 )
-app.add_exception_handler(Exception, global_exception_handler)
-app.include_router(
-    auth_router,
-    prefix=settings.API_V1_PREFIX
-)
+
 app.add_exception_handler(
     RequestValidationError,
-    validation_exception_handler
+    validation_exception_handler,
 )
+
+
+# --------------------------------------------------
+# API Routers
+# --------------------------------------------------
+
+app.include_router(
+    exercise_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    auth_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
 app.include_router(
     workout_ws_router,
-    prefix=settings.API_V1_PREFIX
+    prefix=settings.API_V1_PREFIX,
 )
+
+app.include_router(
+    workout_router,
+    prefix=settings.API_V1_PREFIX,
+)
+# --------------------------------------------------
+# Root Endpoint
+# --------------------------------------------------
+
 @app.get("/")
 def root():
     return {
         "message": f"Welcome to {settings.APP_NAME}"
     }
 
+
+# --------------------------------------------------
+# Health Check
+# --------------------------------------------------
 
 @app.get("/health", tags=["Health"])
 def health_check():
@@ -69,6 +122,11 @@ def health_check():
         "environment": settings.APP_ENV,
     }
 
+
+# --------------------------------------------------
+# Database Health Check
+# --------------------------------------------------
+
 @app.get("/health/db", tags=["Health"])
 def database_health():
     try:
@@ -77,7 +135,7 @@ def database_health():
 
         return {
             "status": "healthy",
-            "database": "connected"
+            "database": "connected",
         }
 
     except SQLAlchemyError:
@@ -87,6 +145,32 @@ def database_health():
             status_code=503,
             content={
                 "status": "unhealthy",
-                "database": "disconnected"
-            }
+                "database": "disconnected",
+            },
+        )
+
+
+# --------------------------------------------------
+# Redis Health Check
+# --------------------------------------------------
+
+@app.get("/health/redis", tags=["Health"])
+def redis_health():
+    try:
+        redis_client = get_redis()
+
+        if not redis_client.ping():
+            raise RedisError("Redis ping failed")
+
+        return {
+            "status": "healthy",
+            "redis": "connected",
+        }
+
+    except RedisError:
+        logger.exception("Redis health check failed")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Redis service unavailable",
         )

@@ -237,3 +237,38 @@ GitHub: https://github.com/pratik-takale
 LinkedIn: Add Your LinkedIn Profile
 
 Portfolio Project
+## Day 7 — Workout Management & Persistence
+
+### Features Implemented
+
+- Authenticated workout session management.
+- Configurable workout sets and repetition targets.
+- Automatic set and workout completion.
+- Real-time repetition persistence in PostgreSQL.
+- Redis workout progress caching with TTL.
+- WebSocket disconnection and reconnection recovery.
+- Stream ownership validation and fencing.
+- Persistent exercise form event tracking.
+- Idempotent repetition and form event updates.
+- Database transaction management and row-level locking.
+- Graceful degradation during Redis failures.
+- Paginated workout history.
+
+### Engineering Patterns
+
+- Repository Pattern
+- Service Layer Pattern
+- Database Transactions
+- Row-Level Locking
+- Idempotency
+- Stream Fencing
+- Fault Tolerance
+
+### Testing
+
+- Unit Testing
+- REST API Integration Testing
+- WebSocket Integration Testing
+- Redis Failure and Recovery Testing
+- Concurrent Database Update Testing
+- Regression Testing

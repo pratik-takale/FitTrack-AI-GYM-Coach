@@ -267,11 +267,10 @@ async def workout_websocket(
 
         await safe_close(websocket, 1011)
 
-    except Exception as exc:
+    except Exception:
 
-        logger.error(
-            "WebSocket processing failed: %s",
-            type(exc).__name__,
+        logger.exception(
+            "WebSocket processing failed"
         )
 
         await safe_close(websocket, 1011)
