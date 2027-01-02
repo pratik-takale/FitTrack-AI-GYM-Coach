@@ -1,12 +1,21 @@
 export const API_ENDPOINTS = {
   AUTH: {
-    REGISTER: '/auth/register',
-    LOGIN: '/auth/login',
-    REFRESH: '/auth/refresh',
-    LOGOUT: '/auth/logout',
-    ME: '/auth/me',
-  },
+  REGISTER: '/auth/register',
 
+  LOGIN: '/auth/login',
+
+  REFRESH: '/auth/refresh',
+
+  LOGOUT: '/auth/logout',
+
+  ME: '/auth/me',
+
+  BROWSER_LOGIN: '/auth/browser/login',
+
+  BROWSER_REFRESH: '/auth/browser/refresh',
+
+  BROWSER_LOGOUT: '/auth/browser/logout',
+},
   EXERCISES: {
     LIST: '/exercises',
   },
@@ -27,5 +36,9 @@ export const API_ENDPOINTS = {
 
     COACH_FEEDBACK: (sessionId: number) =>
       `/workouts/${sessionId}/coach-feedback`,
+    
   },
+    DASHBOARD: {
+    SUMMARY: '/dashboard/summary',
+},
 } as const

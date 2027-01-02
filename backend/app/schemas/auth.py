@@ -56,3 +56,10 @@ class RefreshTokenRequest(BaseModel):
         min_length=43,
         max_length=43
     )
+class BrowserTokenResponse(BaseModel):
+
+    access_token: str
+
+    token_type: str = "bearer"
+
+    expires_in: int

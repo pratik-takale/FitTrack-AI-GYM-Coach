@@ -1,10 +1,12 @@
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-
+from app.api.browser_auth import (
+    router as browser_auth_router,
+)
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-
+from app.api.dashboard import router as dashboard_router
 from redis.exceptions import RedisError
 
 from sqlalchemy import text
@@ -85,11 +87,13 @@ app = FastAPI(
 # --------------------------------------------------
 # CORS Middleware
 # --------------------------------------------------
-
 app.add_middleware(
     CORSMiddleware,
+
     allow_origins=settings.CORS_ALLOWED_ORIGINS,
-    allow_credentials=False,
+
+    allow_credentials=True,
+
     allow_methods=[
         "GET",
         "POST",
@@ -98,11 +102,14 @@ app.add_middleware(
         "DELETE",
         "OPTIONS",
     ],
+
     allow_headers=[
         "Authorization",
         "Content-Type",
         "Accept",
+        "X-FitTrack-Request",
     ],
+
     max_age=600,
 )
 # --------------------------------------------------
@@ -143,8 +150,15 @@ app.include_router(
     workout_router,
     prefix=settings.API_V1_PREFIX,
 )
+app.include_router(
+    browser_auth_router,
 
-
+    prefix=settings.API_V1_PREFIX,
+)
+app.include_router(
+    dashboard_router,
+    prefix=settings.API_V1_PREFIX,
+)
 # --------------------------------------------------
 # Root Endpoint
 # --------------------------------------------------

@@ -158,3 +158,40 @@ def logout_session(
         session.revoked_at = datetime.now(timezone.utc)
 
     db.commit()
+def revoke_session_by_refresh_token(
+    db: Session,
+    raw_token: str,
+) -> None:
+
+    token_hash = hash_refresh_token(
+        raw_token
+    )
+
+    session_id = (
+        auth_session_repository
+        .get_session_id_by_token_hash(
+            db,
+            token_hash,
+        )
+    )
+
+    if session_id is None:
+        return
+
+    session = (
+        auth_session_repository.lock_session(
+            db,
+            session_id,
+        )
+    )
+
+    if session is None:
+        return
+
+    if session.revoked_at is None:
+
+        session.revoked_at = datetime.now(
+            timezone.utc
+        )
+
+    db.commit()

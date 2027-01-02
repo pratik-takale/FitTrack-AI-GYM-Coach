@@ -21,4 +21,5 @@ export const ROUTES = {
   ANALYTICS: '/analytics',
 
   SETTINGS: '/settings',
+  LOGOUT: '/logout',
 } as const

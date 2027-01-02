@@ -110,6 +110,8 @@ class Settings(BaseSettings):
     CORS_ALLOWED_ORIGINS: list[str] = Field(
     default_factory=list
 )
+    # Browser authentication
+    AUTH_COOKIE_SECURE: bool = True
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
